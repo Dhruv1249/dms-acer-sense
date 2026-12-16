@@ -138,8 +138,27 @@ EOF
         [ -z "$gmode" ] && gmode="integrated"
     fi
 
-    # Only query nvidia-smi if dGPU is present and not forced off in integrated mode
-    if [ "$hasDgpu" = "true" ] && [ "$gmode" != "integrated" ] && command -v nvidia-smi >/dev/null 2>&1; then
+    # Check whether the NVIDIA dGPU is currently runtime-suspended (D3cold) so we don't wake it
+    gpuSuspended="false"
+    if [ "$hasDgpu" = "true" ]; then
+        for dev in /sys/bus/pci/devices/*; do
+            [ -r "$dev/vendor" ] && [ -r "$dev/class" ] || continue
+            if [ "$(cat "$dev/vendor" 2>/dev/null)" = "0x10de" ]; then
+                case "$(cat "$dev/class" 2>/dev/null)" in
+                    0x03*)
+                        rstat=$(read_raw "$dev/power/runtime_status")
+                        if [ "$rstat" = "suspended" ] || [ "$rstat" = "suspending" ]; then
+                            gpuSuspended="true"
+                        fi
+                        break
+                        ;;
+                esac
+            fi
+        done
+    fi
+
+    # Only query nvidia-smi if dGPU is present, not forced off in integrated mode, and not suspended
+    if [ "$hasDgpu" = "true" ] && [ "$gmode" != "integrated" ] && [ "$gpuSuspended" != "true" ] && command -v nvidia-smi >/dev/null 2>&1; then
         line=$(nvidia-smi --query-gpu=temperature.gpu,power.draw,utilization.gpu \
                 --format=csv,noheader,nounits 2>/dev/null | head -1 || true)
         if [ -n "$line" ]; then
@@ -153,6 +172,7 @@ EOF
     jbool hasEnvyControl "$hasEnvyControl"; printf ','
     jbool hasIgpu "$hasIgpu"; printf ','
     jbool hasDgpu "$hasDgpu"; printf ','
+    jbool gpuSuspended "$gpuSuspended"; printf ','
     jstr hardwareMux "$hardwareMux"; printf ','
     jstr igpuName "$igpuName"; printf ','
     jstr dgpuName "$dgpuName"; printf ','
