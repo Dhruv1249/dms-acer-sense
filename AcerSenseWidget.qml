@@ -810,7 +810,7 @@ PluginComponent {
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                                 StyledText {
-                                    text: "GPU " + (root.gpuData.gpuTemp != null ? root.gpuData.gpuTemp : "—") + "°C"
+                                    text: root.gpuData.gpuSuspended ? "GPU Sleep" : ("GPU " + (root.gpuData.gpuTemp != null ? root.gpuData.gpuTemp : "—") + "°C")
                                     color: Theme.surfaceText
                                     font.pixelSize: Theme.fontSizeMedium
                                     anchors.verticalCenter: parent.verticalCenter
@@ -2107,7 +2107,7 @@ PluginComponent {
                                         color: Theme.surfaceVariantText
                                     }
                                     StyledText {
-                                        text: root.gpuData.gpuTemp != null ? (root.gpuData.gpuTemp + "°C") : "—"
+                                        text: root.gpuData.gpuSuspended ? "Sleep" : (root.gpuData.gpuTemp != null ? (root.gpuData.gpuTemp + "°C") : "—")
                                         font.pixelSize: Theme.fontSizeMedium
                                         font.weight: Font.Medium
                                         color: Theme.surfaceText
